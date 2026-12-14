@@ -63,7 +63,11 @@ body.dark .tbtn.done-btn.active{background:#065f46;color:#d1fae5;border-color:#1
 </head>
 <body>
 <header>
-  <h1>PYQ Question Bank</h1>
+    <div style="display:flex;align-items:center;gap:8px">
+    <h1>PYQ Bank</h1>
+    <select id="subj-sel" onchange="switchSubj(this.value)" style="padding:5px 8px;border-radius:5px;border:1px solid #475569;background:#1e293b;color:#fff;font-weight:600;cursor:pointer"></select>
+    <button class="sec" style="margin:0;padding:5px 8px" onclick="addSubj()">+ Subject</button>
+  </div>
   <div>
     <button onclick="openM('m')">+ Paste Text</button>
     <button class="warn" onclick="openTestM()">Build Custom Test</button>
@@ -101,10 +105,29 @@ body.dark .tbtn.done-btn.active{background:#065f46;color:#d1fae5;border-color:#1
     <div id="pak"><h2>Answer Key</h2><div id="akl"></div></div>
   </main>
 </div>
-<div class="modal" id="m"><div class="mbox"><h3>Paste NotebookLM Output</h3><textarea id="inp" placeholder="Paste NotebookLM text here..."></textarea><div style="text-align:right"><button class="sec" onclick="closeM('m')">Cancel</button><button onclick="imp()">Add Questions</button></div></div></div>
+<div class="modal" id="m"><div class="mbox"><h3>Paste NotebookLM Output (<span id="imp-subj"></span>)</h3><textarea id="inp" placeholder="Paste NotebookLM text here..."></textarea><div style="text-align:right"><button class="sec" onclick="closeM('m')">Cancel</button><button onclick="imp()">Add Questions</button></div></div></div>
 <div class="modal" id="tm"><div class="mbox"><h3>Build Customizable Practice Test</h3><div style="margin-bottom:8px"><label><b>Questions:</b> <input type="number" id="t-lim" value="15" min="1" max="200" style="width:65px;padding:4px"></label><label style="margin-left:12px"><input type="checkbox" id="t-shuf" checked> Randomize</label><label style="margin-left:12px"><input type="checkbox" id="t-mark"> Marked Only</label><label style="margin-left:12px"><input type="checkbox" id="t-undone"> Unsolved Only</label></div><div class="tgrid" id="t-opts"></div><div style="text-align:right"><button class="sec" onclick="closeM('tm')">Cancel</button><button class="warn" onclick="startTest()">Start Test</button></div></div></div>
 <div class="modal" id="cbm"><div class="mbox"><h3>Generate 70-Mark CBSE Pattern Paper</h3><p style="font-size:.85rem;margin:6px 0"><b>Pattern:</b> Sec A (16×1M) + Sec B (5×2M) + Sec C (7×3M) + Sec D (2×4M) + Sec E (3×5M) = <b>70 Marks</b></p><label class="fi" style="margin:10px 0"><input type="checkbox" id="cb-undone"> <b>Unsolved Questions Only</b></label><label class="fi" style="margin:10px 0"><input type="checkbox" id="cb-chap"> <b>Use CBSE Chapter-Wise Mark Division</b> <span id="cb-stat" style="font-size:.8rem;margin-left:6px;color:#d97706"></span></label><div style="text-align:right;margin-top:14px"><button class="sec" onclick="closeM('cbm')">Cancel</button><button class="ok" onclick="startCbseTest()">Generate 70-Mark Test</button></div></div></div>
 <script>
+let subjects=JSON.parse(localStorage.getItem('pyq_subjects')||'["Chemistry","Physics","Mathematics","Biology","English"]');
+let curSubj=localStorage.getItem('pyq_cur_subj')||'Chemistry';
+function renderSubjSel(){
+  const s=document.getElementById('subj-sel');
+  s.innerHTML=subjects.map(x=>`<option value="${x}" ${x===curSubj?'selected':''}>${x}</option>`).join('');
+  const lbl=document.getElementById('imp-subj');if(lbl)lbl.textContent=curSubj;
+}
+function switchSubj(val){
+  curSubj=val;localStorage.setItem('pyq_cur_subj',curSubj);
+  testSet=null;document.getElementById('exit-test').style.display='none';
+  clrF();renderSubjSel();
+}
+function addSubj(){
+  const n=prompt('Enter new subject name (e.g., Computer Science, Economics):');
+  if(!n||!n.trim())return;
+  const cleanN=n.trim();
+  if(!subjects.includes(cleanN)){subjects.push(cleanN);localStorage.setItem('pyq_subjects',JSON.stringify(subjects));}
+  switchSubj(cleanN);
+}
 let qs=JSON.parse(localStorage.getItem('pyq_v2')||'[]'),af={chapter:new Set(),topic:new Set(),section:new Set(),weightage:new Set(),paper:new Set()},allV=false,testSet=null;
 const fixTex=s=>(s||'').replace(/\*/g,'').replace(/\\{1,2}\[([\s\S]*?)\\{1,2}\]/g,'$1').replace(/\\{1,2}\(([\s\S]*?)\\{1,2}\)/g,'$1').replace(/\$/g,'').replace(/\\mathbf\{\s*(.*?)\s*\}/g,'<b>$1</b>').replace(/\\text\{\s*(.*?)\s*\}/g,' $1 ').replace(/\\q?quad/g,'   ').replace(/\\left\(|\\left\[/g,'(').replace(/\\right\)|\\right\]/g,')').replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g,'($1)/($2)').replace(/\\sqrt\{([^{}]+)\}/g,'√($1)').replace(/\\parallel|\\Vert/g,' || ').replace(/\\mid|\\vert/g,' | ').replace(/\\implies|\\Rightarrow/g,'⇒').replace(/\\rightarrow|\\to/g,'→').replace(/\\leftrightharpoons|\\rightleftharpoons/g,'⇌').replace(/\\times/g,'×').replace(/\\cdot/g,'·').replace(/\\(log|ln|sin|cos|tan)\b/g,'$1').replace(/\\pi/g,'π').replace(/\\Delta/g,'Δ').replace(/\\Lambda/g,'Λ').replace(/\\Omega/g,'Ω').replace(/\\kappa/g,'κ').replace(/\\theta/g,'θ').replace(/\\alpha/g,'α').replace(/\\beta/g,'β').replace(/\\gamma/g,'γ').replace(/\\lambda/g,'λ').replace(/\\mu/g,'μ').replace(/\\rho/g,'ρ').replace(/\\infty/g,'∞').replace(/\\sim\b/g,'~').replace(/\\simeq|\\approx/g,'≈').replace(/\\propto/g,'∝').replace(/\\pm/g,'±').replace(/\\leq/g,'≤').replace(/\\geq/g,'≥').replace(/\\neq/g,'≠').replace(/\^\\circ/g,'°').replace(/\\circ/g,'°').replace(/\\%/g,'%').replace(/\^\{([^}]+)\}/g,'<sup>$1</sup>').replace(/\^([0-9+-])/g,'<sup>$1</sup>').replace(/_\{([^}]+)\}/g,'<sub>$1</sub>').replace(/_([a-zA-Z]{2,}|[a-zA-Z0-9])/g,'<sub>$1</sub>').replace(/<sub>([a-zA-Z])<\/sub>\s*(xt|ell|otal|ax|in|eq|sol|vap|fus|sub)\b/g,'<sub>$1$2</sub>').replace(/(\d)(litre|Mark|Marks|mol|bar|kbar|atm|mm|K|g|kg|mL|L|cm|nm|pm|s|min|hr)\b/gi,'$1 $2').replace(/<\/sub>([a-zA-Z])/g,'</sub> $1').replace(/(\w+)\n([a-d]\.)/g,'$1$2').replace(/\(\s*\n\s*Given:/g,'(Given:').replace(/(\([a-e]\))\s*\n\s*(\([ivx]+\))/gi,'$1 $2').replace(/(\([ivx]+\))\s*\n\s*/gi,'$1 ').replace(/(?:^|\r?\n)[ \t]*(\|[^\r\n]+\|)[ \t]*\r?\n[ \t]*\|[\s:|-]+\|[ \t]*\r?\n((?:[ \t]*\|[^\r\n]+\|[ \t]*(?:\r?\n|$))+)/g,(_,hdr,body)=>{const mkRow=(r,tag)=>'<tr>'+r.trim().split('|').slice(1,-1).map(c=>`<${tag}>${c.trim()}</${tag}>`).join('')+'</tr>';const rows=mkRow(hdr,'th')+body.trim().split(/\r?\n/).map(r=>mkRow(r,'td')).join('');return `\n<table class="qtable">${rows}</table>\n`;}).replace(/\n?\s*---+\s*$/g,'').replace(/ {2,}/g,' ').trim();
 const clean=s=>fixTex(s).replace(/([a-zA-Z)?$°])(\d{1,4})(?=\s|$|\n|Paper\/Year:|Section:|Weightage:|Chapter:|Topic:|Question Number|Answer \/)/g,'$1').replace(/(\bSQP \d+)(\d{2,4})(?=Section:)/g,'$1').trim();
@@ -118,7 +141,7 @@ function parse(raw){
     const opts=qf.match(/\([A-D]\)(?!\s*:)\s*[\s\S]*?(?=\s*\([A-D]\)(?!\s*:)|$)/g);
     let qb=qf,finalOpts=null;
     if(opts&&opts.length>=4){finalOpts=opts.slice(-4).map(clean);qb=qf.slice(0,qf.lastIndexOf(opts[opts.length-4])).trim();}
-    return{id:Date.now()+Math.random(),marked:false,done:false,paper:gf('Paper\\/Year:',['Section:'])||'General',section:gf('Section:',['Weightage:'])||'General',weightage:gf('Weightage:',['Chapter:'])||'N/A',chapter:gf('Chapter:',['Topic:'])||'Uncategorized',topic:gf('Topic:',['Question Number & Text:'])||'General',qn,qb,opts:finalOpts,ans:ans||'N/A'};
+    return{id:Date.now()+Math.random(),marked:false,done:false,subject:curSubj,paper:gf('Paper\\/Year:',['Section:'])||'General',section:gf('Section:',['Weightage:'])||'General',weightage:gf('Weightage:',['Chapter:'])||'N/A',chapter:gf('Chapter:',['Topic:'])||'Uncategorized',topic:gf('Topic:',['Question Number & Text:'])||'General',qn,qb,opts:finalOpts,ans:ans||'N/A'};
   });
 }
 let syncUrl=localStorage.getItem('pyq_sync_url')||'',syncT;
@@ -129,7 +152,7 @@ function setupSync(){const u=prompt('Paste your Google Apps Script Web App URL (
 function expB(){if(!qs.length)return alert('No questions!');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(qs,null,2)],{type:'application/json'}));a.download='pyq_backup.json';a.click();}
 function impB(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(Array.isArray(d)){qs=d;save();init();alert('Backup loaded!');}}catch{alert('Invalid file');}};r.readAsText(f);e.target.value='';}
 function init(){
-  qs.forEach(q=>{['paper','section','weightage','chapter','topic','qn','qb','ans'].forEach(k=>q[k]=fixTex(q[k]));if(q.opts)q.opts=q.opts.map(fixTex);});
+  qs.forEach(q=>{if(!q.subject)q.subject='Chemistry';['paper','section','weightage','chapter','topic','qn','qb','ans'].forEach(k=>q[k]=fixTex(q[k]));if(q.opts)q.opts=q.opts.map(fixTex);});
   const merged=[];
   for(let i=0;i<qs.length;i++){
     const cur=qs[i],nxt=qs[i+1];
@@ -148,7 +171,7 @@ function init(){
   qs=merged;save();
   const fc=document.getElementById('fc');fc.innerHTML='';
   [['chapter','Chapter'],['topic','Topic'],['section','Section'],['weightage','Weightage'],['paper','Paper/Year']].forEach(([k,l])=>{
-    const vs=[...new Set(qs.map(q=>q[k]))].sort();if(!vs.length)return;
+    const vs=[...new Set(qs.filter(q=>q.subject===curSubj).map(q=>q[k]))].sort();if(!vs.length)return;
     const d=document.createElement('div');d.className='fg';d.innerHTML=`<h4>${l}</h4>`;
     vs.forEach(v=>{const lb=document.createElement('label');lb.className='fi';const cb=document.createElement('input');cb.type='checkbox';cb.checked=af[k].has(v);cb.onchange=()=>{testSet=null;af[k].has(v)?af[k].delete(v):af[k].add(v);render()};lb.append(cb,document.createTextNode(' '+v));d.appendChild(lb);});
     fc.appendChild(d);
@@ -162,14 +185,14 @@ function openTestM(){
   const box=document.getElementById('t-opts');box.innerHTML='';
   const cats=[['chapter','Chapters'],['topic','Topics'],['section','Sections'],['paper','Papers']];
   cats.forEach(([k,l])=>{
-    const vs=[...new Set(qs.map(q=>q[k]))].sort();const d=document.createElement('div');d.className='tbox';d.innerHTML=`<b>${l}</b><br>`;
+    const vs=[...new Set(qs.filter(q=>q.subject===curSubj).map(q=>q[k]))].sort();
     vs.forEach(v=>{d.innerHTML+=`<label class="fi"><input type="checkbox" data-k="${k}" value="${v.replace(/"/g,'&quot;')}"> ${v}</label>`;});box.appendChild(d);
   });openM('tm');
 }
 function startTest(){
   const sel={chapter:[],topic:[],section:[],paper:[]};document.querySelectorAll('#t-opts input:checked').forEach(c=>sel[c.dataset.k].push(c.value));
   const mOnly=document.getElementById('t-mark').checked,uOnly=document.getElementById('t-undone')?.checked,lim=parseInt(document.getElementById('t-lim').value)||15;
-  let pool=qs.filter(q=>(!mOnly||q.marked)&&(!uOnly||!q.done)&&Object.keys(sel).every(k=>!sel[k].length||sel[k].includes(q[k])));
+  let pool=qs.filter(q=>q.subject===curSubj&&(!mOnly||q.marked)&&(!uOnly||!q.done)&&Object.keys(sel).every(k=>!sel[k].length||sel[k].includes(q[k])));
   if(!pool.length)return alert('No questions match your test criteria.');
   if(document.getElementById('t-shuf').checked)pool.sort(()=>Math.random()-0.5);
   testSet=pool.slice(0,lim);allV=false;document.getElementById('exit-test').style.display='inline-block';closeM('tm');render();
@@ -177,10 +200,11 @@ function startTest(){
 function exitTest(){testSet=null;document.getElementById('exit-test').style.display='none';render();}
 function render(){
   const term=document.getElementById('srch').value.toLowerCase(),mOnly=document.getElementById('f-mark').checked,uOnly=document.getElementById('f-undone').checked,dOnly=document.getElementById('f-done').checked;
-  const base=testSet||qs.filter(q=>(!mOnly||q.marked)&&(!uOnly||!q.done)&&(!dOnly||q.done)&&Object.keys(af).every(k=>!af[k].size||af[k].has(q[k])));
+  const subjQs=qs.filter(q=>q.subject===curSubj);
+  const base=testSet||subjQs.filter(q=>(!mOnly||q.marked)&&(!uOnly||!q.done)&&(!dOnly||q.done)&&Object.keys(af).every(k=>!af[k].size||af[k].has(q[k])));
   const fl=base.filter(q=>!term||(q.qb+q.ans+q.topic+q.chapter).toLowerCase().includes(term));
-  const doneCnt=qs.filter(q=>q.done).length;
-  document.getElementById('cnt').textContent=testSet?`Custom Test Mode: ${fl.length} Questions`:`Showing ${fl.length} of ${qs.length} questions (${doneCnt} Done)`;
+  const doneCnt=subjQs.filter(q=>q.done).length;
+  document.getElementById('cnt').textContent=testSet?`Custom Test Mode: ${fl.length} Questions`:`[${curSubj}] Showing ${fl.length} of ${subjQs.length} questions (${doneCnt} Done)`;
   const ql=document.getElementById('ql'),akl=document.getElementById('akl');ql.innerHTML='';akl.innerHTML='';
   fl.forEach((q,i)=>{
     const oh=q.opts?q.opts.map(o=>`<div class="opt" onclick="this.classList.toggle('sel')">${o}</div>`).join(''):'';
@@ -214,7 +238,7 @@ const CBSE_BLUEPRINT=[
 ];
 const matchBp=ch=>{const s=(ch||'').toLowerCase();return CBSE_BLUEPRINT.findIndex(b=>b.keys.some(k=>s.includes(k)));};
 function openCbM(){
-  const found=new Set(qs.map(q=>matchBp(q.chapter)).filter(i=>i>=0));
+  const found=new Set(qs.filter(q=>q.subject===curSubj).map(q=>matchBp(q.chapter)).filter(i=>i>=0));
   const chk=document.getElementById('cb-chap'),st=document.getElementById('cb-stat');
   if(found.size===10){chk.disabled=false;st.textContent='(All 10 chapters ready!)';st.style.color='#10b981';}
   else{chk.checked=false;chk.disabled=true;st.textContent=`(Requires all 10 chapters uploaded — currently ${found.size}/10)`;st.style.color='#d97706';}
@@ -222,7 +246,7 @@ function openCbM(){
 }
 function startCbseTest(){
   const uOnly=document.getElementById('cb-undone').checked,useBp=document.getElementById('cb-chap').checked;
-  let pool=qs.filter(q=>!uOnly||!q.done);
+  let pool=qs.filter(q=>q.subject===curSubj&&(!uOnly||!q.done));
   const getM=q=>{const m=String(q.weightage||q.section).match(/(\d)/);if(m)return +m[1];const s=(q.section||'').toUpperCase();return s.includes('A')?1:s.includes('B')?2:s.includes('C')?3:s.includes('D')?4:s.includes('E')?5:0;};
   const slots=[{m:1,c:16},{m:2,c:5},{m:3,c:7},{m:4,c:2},{m:5,c:3}];
   const rem=CBSE_BLUEPRINT.map(b=>b.marks),picked=[],used=new Set();
@@ -241,6 +265,7 @@ function startCbseTest(){
   }
   testSet=picked;allV=false;document.getElementById('exit-test').style.display='inline-block';closeM('cbm');render();
 }
+renderSubjSel();
 init();
 if(syncUrl)pullCloud();
 </script>
