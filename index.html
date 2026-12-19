@@ -187,8 +187,11 @@ function openTestM(){
   const cats=[['chapter','Chapters'],['topic','Topics'],['section','Sections'],['paper','Papers']];
   cats.forEach(([k,l])=>{
     const vs=[...new Set(qs.filter(q=>q.subject===curSubj).map(q=>q[k]))].sort();
-    vs.forEach(v=>{d.innerHTML+=`<label class="fi"><input type="checkbox" data-k="${k}" value="${v.replace(/"/g,'&quot;')}"> ${v}</label>`;});box.appendChild(d);
-  });openM('tm');
+    const d=document.createElement('div');d.className='tbox';d.innerHTML=`<b>${l}</b><br>`;
+    vs.forEach(v=>{d.innerHTML+=`<label class="fi"><input type="checkbox" data-k="${k}" value="${v.replace(/"/g,'&quot;')}"> ${v}</label>`;});
+    box.appendChild(d);
+  });
+  openM('tm');
 }
 function startTest(){
   const sel={chapter:[],topic:[],section:[],paper:[]};document.querySelectorAll('#t-opts input:checked').forEach(c=>sel[c.dataset.k].push(c.value));
