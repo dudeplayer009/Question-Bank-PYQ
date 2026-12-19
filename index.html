@@ -144,6 +144,7 @@ function parse(raw){
     return{id:Date.now()+Math.random(),marked:false,done:false,subject:curSubj,paper:gf('Paper\\/Year:',['Section:'])||'General',section:gf('Section:',['Weightage:'])||'General',weightage:gf('Weightage:',['Chapter:'])||'N/A',chapter:gf('Chapter:',['Topic:'])||'Uncategorized',topic:gf('Topic:',['Question Number & Text:'])||'General',qn,qb,opts:finalOpts,ans:ans||'N/A'};
   });
 }
+const openM=id=>document.getElementById(id).classList.add('open'),closeM=id=>document.getElementById(id).classList.remove('open');
 let syncUrl=localStorage.getItem('pyq_sync_url')||'',syncT;
 const save=()=>{localStorage.setItem('pyq_v2',JSON.stringify(qs));if(syncUrl){clearTimeout(syncT);document.getElementById('sync-btn').textContent='☁️ Saving...';syncT=setTimeout(pushCloud,1200);}};
 async function pushCloud(){if(!syncUrl)return;try{await fetch(syncUrl,{method:'POST',body:JSON.stringify(qs)});document.getElementById('sync-btn').textContent='☁️ Synced';}catch{document.getElementById('sync-btn').textContent='⚠️ Sync Error';}}
